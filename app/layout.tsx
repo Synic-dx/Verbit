@@ -5,6 +5,7 @@ import "./globals.css";
 import Providers from "@/app/providers";
 import FooterClientWrapper from "@/components/FooterClientWrapper";
 import { authOptions } from "@/lib/auth";
+import LiveBackground from "@/components/live-background";
 
 const plexSans = IBM_Plex_Sans({
   variable: "--font-plex-sans",
@@ -48,6 +49,7 @@ export default async function RootLayout({
       <body
         className={`${plexSans.variable} ${plexMono.variable} ${newsreader.variable} antialiased`}
       >
+        <LiveBackground />
         <Providers session={session}>{children}</Providers>
         <FooterClientWrapper />
       </body>
