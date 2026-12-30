@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function SuggestionBox() {
@@ -29,35 +30,55 @@ export default function SuggestionBox() {
   };
 
   return (
-    <div className="flex items-center gap-2 mt-0 mb-2">
-      <input
-        type="text"
-        className="flex-1 rounded-full border border-white/10 bg-white/10 px-4 py-2 text-sm text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-emerald-400/40"
-        placeholder="Send any suggestions you have or mention any site-wide issue you are facing. I'll fix them"
+    <form
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        handleSubmit();
+      }}
+    >
+      <textarea
+        rows={3}
+        className="w-full resize-none rounded-lg border border-line-strong bg-raised px-3 py-2 text-sm leading-relaxed text-ink placeholder:text-ink-3 transition-colors hover:border-ink/30 focus-visible:border-ink focus-visible:outline-none"
+        placeholder="Describe the issue or idea"
         value={message}
         onChange={(e) => {
           setMessage(e.target.value);
           if (status === "error") setStatus("idle");
         }}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
             e.preventDefault();
             handleSubmit();
           }
         }}
         maxLength={2000}
         disabled={status === "sending"}
+        aria-label="Suggestion"
       />
-      <Button
-        variant="secondary"
-        size="sm"
-        className="h-9 px-4 bg-emerald-500 text-white hover:bg-emerald-600 border-none shadow-sm"
-        onClick={handleSubmit}
-        disabled={!message.trim() || status === "sending"}
-        style={{ minWidth: 70 }}
-      >
-        {status === "sending" ? "Sending…" : status === "sent" ? "Sent ✓" : "Send"}
-      </Button>
-    </div>
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-mono text-[11px] text-ink-3">
+          {status === "error" ? (
+            <span className="text-bad">Could not send, try again</span>
+          ) : (
+            <>
+              <kbd className="rounded border border-line-strong px-1">Ctrl</kbd>{" "}
+              <kbd className="rounded border border-line-strong px-1">Enter</kbd>
+            </>
+          )}
+        </span>
+        <Button type="submit" size="sm" variant="secondary" disabled={!message.trim() || status === "sending"}>
+          {status === "sending" ? (
+            "Sending…"
+          ) : status === "sent" ? (
+            <>
+              <Check size={14} strokeWidth={1.5} /> Sent
+            </>
+          ) : (
+            "Send"
+          )}
+        </Button>
+      </div>
+    </form>
   );
 }

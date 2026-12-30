@@ -211,9 +211,6 @@ export async function generateQuestion(
       "\nWrite about a COMPLETELY DIFFERENT subject matter. Do NOT reuse similar themes or angles.";
   }
 
-  // RC/Conversation: gpt-4o (long-form coherence justifies cost)
-  // Short-form: gpt-4o-mini (equivalent quality at ~16× lower cost)
-  // Fine-tuned model override takes precedence for short-form if set
   const isLongForm = schemaName === "rc";
   const ragTopK = isLongForm ? 5 : 2;
   const patternTopK = isLongForm ? 8 : 5;
@@ -228,20 +225,14 @@ export async function generateQuestion(
   const systemPrompt =
     BASE_SYSTEM_PROMPT + ragContext + avoidanceContext + avoidWordsClause + avoidPassagesClause;
 
-  const finetunedModel = process.env.FINETUNED_MODEL;
-  const isPJModel = schemaName === "pj";
-  const model = isLongForm
-    ? "gpt-4o"
-    : isPJModel
-    ? "o4-mini"
-    : finetunedModel ?? "gpt-4o";
+  // All generation runs on gpt-4o.
+  const model = "gpt-4o";
   const maxTokens = isLongForm ? 4096 : 1024;
 
   const response = await openai.chat.completions.create({
     model,
-    ...(isPJModel
-      ? { max_completion_tokens: maxTokens }
-      : { temperature: 0.7, max_tokens: maxTokens }),
+    temperature: 0.7,
+    max_tokens: maxTokens,
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: prompt },

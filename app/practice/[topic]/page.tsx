@@ -6,12 +6,15 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 
+import { ArrowLeft, ArrowRight, Flag, ThumbsDown, ThumbsUp } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
+import { Modal } from "@/components/ui/modal";
+import { AppHeader } from "@/components/app-header";
+import { PenMark } from "@/components/pen-mark";
 import { TOPICS } from "@/lib/topics";
+import { cn } from "@/lib/utils";
 
 type NormalQuestion = {
   id: string;
@@ -77,24 +80,113 @@ const TOPIC_HINTS: Record<string, string> = {
   "Idioms & Phrases": "", // instruction varies by format, embedded in question text
 };
 
-function AnimatedGenerating() {
-  // Animated 'Generating...' with dots
-  const [dots, setDots] = useState(0);
-  useEffect(() => {
-    const interval = setInterval(() => setDots((d) => (d + 1) % 4), 500);
-    return () => clearInterval(interval);
-  }, []);
-  return <span>Generating{'.'.repeat(dots)}</span>;
+const LETTERS = ["A", "B", "C", "D", "E", "F"];
+
+function Generating({ longForm }: { longForm: boolean }) {
+  return (
+    <div className="rounded-2xl border border-line bg-raised p-8 shadow-card" aria-busy aria-live="polite">
+      <p className="font-mono text-[12px] text-ink-3">
+        {longForm ? "Writing a passage and six questions" : "Writing your next question"}
+      </p>
+      <div className="mt-6 space-y-3">
+        {[92, 100, 84, 96, 60].map((w, i) => (
+          <div
+            key={i}
+            className="ink-wait h-3 rounded bg-ink/10"
+            style={{ width: `${w}%`, animationDelay: `${i * 120}ms` }}
+          />
+        ))}
+      </div>
+      <div className="mt-8 grid gap-2">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="ink-wait flex items-center gap-3" style={{ animationDelay: `${300 + i * 100}ms` }}>
+            <span className="h-6 w-6 rounded-full border border-line-strong" />
+            <span className="h-3 w-2/5 rounded bg-ink/[0.07]" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
-function AnimatedLoading() {
-  // Animated 'Loading...' with cycling dots
-  const [dots, setDots] = useState(0);
-  useEffect(() => {
-    const interval = setInterval(() => setDots((d) => (d + 1) % 4), 400);
-    return () => clearInterval(interval);
-  }, []);
-  return <span>Loading{'.'.repeat(dots)}</span>;
+type OptionState = "idle" | "selected" | "correct-picked" | "correct" | "wrong" | "dim";
+
+function OptionRow({
+  index,
+  html,
+  state,
+  onClick,
+  disabled,
+}: {
+  index: number;
+  html: string;
+  state: OptionState;
+  onClick: () => void;
+  disabled: boolean;
+}) {
+  const filled = state === "selected" || state === "correct-picked" || state === "wrong";
+  const marked = state === "correct" || state === "correct-picked";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-pressed={state === "selected"}
+      className={cn(
+        "group flex w-full items-start gap-3 rounded-lg px-2 py-2 text-left transition-colors disabled:cursor-default",
+        state === "idle" && "hover:bg-ink/[0.04]",
+        state === "selected" && "bg-ink/[0.05]"
+      )}
+    >
+      <span className="relative mt-[-1px] grid h-7 w-7 shrink-0 place-items-center">
+        <span
+          className={cn(
+            "grid h-6 w-6 place-items-center rounded-full border font-mono text-[11px] transition-colors",
+            filled ? "border-ink bg-ink text-canvas" : "border-line-strong text-ink-2 group-hover:border-ink/40",
+            state === "dim" && "opacity-60"
+          )}
+        >
+          {LETTERS[index]}
+        </span>
+        {marked ? <PenMark kind="circle" className="absolute -inset-2 h-11 w-11" /> : null}
+      </span>
+      <span
+        className={cn(
+          "rich min-w-0 flex-1 pt-[3px] text-[15px] leading-relaxed",
+          state === "wrong"
+            ? "text-ink-3 line-through decoration-ink-3/60"
+            : state === "dim"
+              ? "text-ink-3"
+              : "text-ink"
+        )}
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+      {marked ? (
+        <span className="rise shrink-0 pt-1 font-mono text-[11px] text-pen-ink">
+          {state === "correct-picked" ? "Correct" : "Answer"}
+        </span>
+      ) : state === "wrong" ? (
+        <span className="rise shrink-0 pt-1 font-mono text-[11px] text-ink-3">Your pick</span>
+      ) : null}
+    </button>
+  );
+}
+
+function optionState(submitted: boolean, correctIdx: number | null | undefined, picked: number | null, idx: number): OptionState {
+  if (!submitted) return picked === idx ? "selected" : "idle";
+  if (correctIdx === idx) return picked === idx ? "correct-picked" : "correct";
+  if (picked === idx) return "wrong";
+  return "dim";
+}
+
+function Explanation({ html }: { html: string }) {
+  if (!html) return null;
+  return (
+    <div className="rise mt-3 rounded-lg bg-sunken/70 px-4 py-3">
+      <p className="text-[12px] font-medium text-ink-3">Explanation</p>
+      <div className="rich mt-1 text-[14px] leading-relaxed text-ink-2" dangerouslySetInnerHTML={{ __html: html }} />
+    </div>
+  );
 }
 
 export default function PracticePage() {
@@ -354,562 +446,486 @@ export default function PracticePage() {
     setRemoving(false);
   };
 
+  const toggleDislike = async () => {
+    if (!question || dislikeLoading) return;
+    setDislikeLoading(true);
+    if (!disliked) {
+      const res = await fetch(`/api/question/${question.id}/dislike`, { method: "POST" });
+      if (res.ok) {
+        setDisliked(true);
+        setLiked(false);
+        const data = await res.json();
+        if (typeof data.netLikes === "number") setNetLikes(data.netLikes);
+        else if (typeof data.delta === "number") setNetLikes((prev) => prev + data.delta);
+        else setNetLikes((prev) => prev - 1);
+      } else {
+        setDisliked(true);
+        setLiked(false);
+        setNetLikes((prev) => prev - 1);
+      }
+    } else {
+      const res = await fetch(`/api/question/${question.id}/dislike`, { method: "DELETE" });
+      if (res.ok) {
+        setDisliked(false);
+        const data = await res.json();
+        if (typeof data.netLikes === "number") setNetLikes(data.netLikes);
+        else setNetLikes((prev) => prev + 1);
+      } else {
+        setDisliked(false);
+        setNetLikes((prev) => prev + 1);
+      }
+    }
+    setDislikeLoading(false);
+  };
+
+  const toggleLike = async () => {
+    if (!question || likeLoading) return;
+    setLikeLoading(true);
+    if (!liked) {
+      const res = await fetch(`/api/question/${question.id}/like`, { method: "POST" });
+      if (res.ok) {
+        setLiked(true);
+        setDisliked(false);
+        const data = await res.json();
+        if (typeof data.netLikes === "number") setNetLikes(data.netLikes);
+        else setNetLikes((prev) => prev + 1);
+      }
+    } else {
+      const res = await fetch(`/api/question/${question.id}/like`, { method: "DELETE" });
+      if (res.ok) {
+        setLiked(false);
+        const data = await res.json();
+        if (typeof data.netLikes === "number") setNetLikes(data.netLikes);
+        else setNetLikes((prev) => prev - 1);
+      }
+    }
+    setLikeLoading(false);
+  };
+
+  const isLongForm = topic === "Reading Comprehension Sets" || topic === "Conversation Sets";
+
+  const actions = !submitted ? (
+    <div className="flex items-center justify-end gap-2">
+      <Button variant="ghost" onClick={handleSkip}>
+        Skip
+      </Button>
+      <Button onClick={handleSubmit}>Submit</Button>
+    </div>
+  ) : (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center gap-1" aria-label="Rate this question">
+        <button
+          aria-label="Dislike question"
+          aria-pressed={disliked}
+          className={cn(
+            "grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-ink/5",
+            disliked ? "text-ink" : "text-ink-3"
+          )}
+          disabled={dislikeLoading}
+          onClick={toggleDislike}
+        >
+          <ThumbsDown size={16} strokeWidth={1.5} fill={disliked ? "currentColor" : "none"} />
+        </button>
+        <span className="min-w-[3ch] text-center font-mono text-[12px] text-ink-2 tnum select-none">{netLikes}</span>
+        <button
+          aria-label="Like question"
+          aria-pressed={liked}
+          className={cn(
+            "grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-ink/5",
+            liked ? "text-ink" : "text-ink-3"
+          )}
+          disabled={likeLoading}
+          onClick={toggleLike}
+        >
+          <ThumbsUp size={16} strokeWidth={1.5} fill={liked ? "currentColor" : "none"} />
+        </button>
+      </div>
+      <Button onClick={loadQuestion}>
+        Next question
+        <ArrowRight size={16} strokeWidth={1.5} />
+      </Button>
+    </div>
+  );
+
   if (!session?.user) {
-    return <div className="min-h-screen bg-grid" />;
+    return <div className="min-h-screen" />;
   }
   if (showVerifyModal) {
-    return <VerificationModal
-      open={showVerifyModal}
-      onVerify={handleVerify}
-      onResend={handleResend}
-      loading={otpLoading}
-      otp={otp}
-      setOtp={setOtp}
-      error={otpError}
-    />;
-  }
-
-  if (!TOPICS.includes(topic as any)) {
     return (
-      <div className="min-h-screen bg-grid px-6 py-12">
-        <Card className="mx-auto max-w-lg p-8 text-white/70">
-          Unknown topic. Head back to the dashboard to choose a valid topic.
-        </Card>
+      <div className="min-h-screen">
+        <VerificationModal
+          open={showVerifyModal}
+          onVerify={handleVerify}
+          onResend={handleResend}
+          loading={otpLoading}
+          otp={otp}
+          setOtp={setOtp}
+          error={otpError}
+        />
       </div>
     );
   }
 
+  if (!TOPICS.includes(topic as any)) {
+    return (
+      <div className="min-h-screen">
+        <AppHeader />
+        <div className="mx-auto max-w-lg px-6 py-16">
+          <h1 className="font-serif text-3xl text-ink">Unknown topic</h1>
+          <p className="mt-3 text-ink-2">This topic does not exist. Choose one from the dashboard.</p>
+          <Button asChild className="mt-6" variant="secondary">
+            <Link href="/dashboard">Back to dashboard</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const statusLine = submitted
+    ? submitted.skipped
+      ? { text: "Skipped", dot: "bg-ink-3" }
+      : submitted.correct
+        ? { text: "Correct", dot: "bg-good" }
+        : { text: "Incorrect", dot: "bg-bad" }
+    : null;
+
   return (
-    <div className="min-h-screen bg-grid px-6 py-10">
-      <div className="mx-auto flex max-w-6xl flex-col gap-8">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-white/40">
-              Practice
-            </p>
-            <h1 className="text-2xl font-semibold text-white">{topic}</h1>
-            {calibrating ? (
-              <div className="mt-2 flex items-center gap-3">
-                <p className="text-sm font-medium text-amber-300">
-                  Calibration {calibrationStep}/{calibrationTotal}
-                </p>
-                <div className="h-1.5 w-32 overflow-hidden rounded-full bg-white/10">
-                  <div
-                    className="h-full rounded-full bg-amber-400 transition-all duration-500"
-                    style={{ width: `${(calibrationStep / calibrationTotal) * 100}%` }}
-                  />
-                </div>
-              </div>
-            ) : null}
-            {dailyLimit > 0 && (topic === "Reading Comprehension Sets" || topic === "Conversation Sets") ? (
-              <p className="mt-1 text-xs text-white/40">
-                Sets today: {dailyUsed}/{dailyLimit}
-              </p>
-            ) : null}
-            {dailyLimit > 0 && topic === "Parajumbles" ? (
-              <p className="mt-1 text-xs text-white/40">
-                Today: {dailyUsed}/{dailyLimit}
-              </p>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link href="/dashboard">
-              <Button size="sm" variant="secondary">
-                Home
-              </Button>
+    <div className="flex min-h-screen flex-col">
+      <AppHeader />
+
+      <div className="border-b border-line">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-6 py-4">
+          <div className="flex min-w-0 items-center gap-4">
+            <Link
+              href="/dashboard"
+              aria-label="Back to dashboard"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-ink-2 transition-colors hover:bg-ink/5 hover:text-ink"
+            >
+              <ArrowLeft size={16} strokeWidth={1.5} />
             </Link>
-            {submitted ? (
-              <Badge className={submitted.skipped ? "bg-zinc-500/20 text-zinc-200" : submitted.correct ? "bg-emerald-500/20 text-emerald-200" : "bg-rose-500/20 text-rose-200"}>
-                {submitted.skipped ? "Skipped" : submitted.correct ? "Correct" : "Incorrect"}
-              </Badge>
+            <div className="min-w-0">
+              <h1 className="truncate font-serif text-[24px] leading-tight text-ink">{topic}</h1>
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-ink-3 tnum">
+                {calibrating ? (
+                  <span className="flex items-center gap-2">
+                    <span className="text-warn">Calibration {calibrationStep}/{calibrationTotal}</span>
+                    <span className="flex gap-1" aria-hidden>
+                      {Array.from({ length: calibrationTotal }).map((_, i) => (
+                        <span
+                          key={i}
+                          className={cn("h-2 w-2 rounded-full border", i < calibrationStep ? "border-warn bg-warn" : "border-line-strong")}
+                        />
+                      ))}
+                    </span>
+                  </span>
+                ) : null}
+                {dailyLimit > 0 && isLongForm ? <span>Sets today {dailyUsed}/{dailyLimit}</span> : null}
+                {dailyLimit > 0 && topic === "Parajumbles" ? <span>Today {dailyUsed}/{dailyLimit}</span> : null}
+                {question && !loading ? <span>Difficulty {question.difficulty.toFixed(0)}</span> : null}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            {statusLine ? (
+              <span className="rise inline-flex items-center gap-2 text-[13px] text-ink">
+                <span className={cn("h-1.5 w-1.5 rounded-full", statusLine.dot)} />
+                {statusLine.text}
+              </span>
             ) : null}
             {question && !loading ? (
               <button
-                className="text-xs text-white/20 underline decoration-white/10 transition hover:text-white/40"
-                onClick={() => { setReportReason(""); setShowReportModal(true); }}
+                className="inline-flex items-center gap-1.5 text-[13px] text-ink-3 transition-colors hover:text-ink"
+                onClick={() => {
+                  setReportReason("");
+                  setShowReportModal(true);
+                }}
                 disabled={removing}
               >
-                {removing ? "Reporting…" : "Report bad question"}
+                <Flag size={14} strokeWidth={1.5} />
+                {removing ? "Reporting…" : "Report question"}
               </button>
             ) : null}
           </div>
-        </header>
+        </div>
+      </div>
 
+      <main className="mx-auto w-full max-w-[1240px] flex-1 px-6 py-8">
         {error ? (
-          <Card className="p-10 text-rose-300 bg-rose-500/10 border-rose-500/20">
-            {error}
-          </Card>
+          <div className="rounded-2xl border border-bad/30 bg-bad/[0.05] p-8">
+            <p className="text-ink">{error}</p>
+            <Button className="mt-4" variant="secondary" size="sm" onClick={loadQuestion}>
+              Try again
+            </Button>
+          </div>
         ) : loading || !question ? (
-          <Card className="p-10 text-white/70">
-            {loading && !question ? (
-              // Show 'Generating...' if OpenAI API call is in progress (i.e., after user action or initial load)
-              (topic === "Reading Comprehension Sets" || topic === "Conversation Sets" || topic === "Parajumbles" || topic === "Vocabulary Usage" || topic === "Paracompletions" || topic === "Sentence Completions" || topic === "Sentence Correction" || topic === "Idioms & Phrases")
-                ? <AnimatedGenerating />
-                : <AnimatedLoading />
-            ) : <AnimatedLoading />}
-          </Card>
+          <div className="mx-auto max-w-[760px]">
+            <Generating longForm={isLongForm} />
+          </div>
         ) : isRC(question) ? (
-          <div className="grid h-screen grid-cols-1 gap-6 overflow-hidden lg:grid-cols-2">
-            <Card className="flex h-full flex-col overflow-hidden">
-              <div className="sticky top-0 z-10 border-b border-white/10 bg-black/80 px-6 py-4">
-                <h2 className="text-lg font-semibold text-white">
+          <div className="grid gap-6 lg:h-[calc(100svh-200px)] lg:min-h-[560px] lg:grid-cols-2">
+            <article className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-raised shadow-card">
+              <header className="border-b border-line px-8 py-5">
+                <p className="font-mono text-[11px] text-ink-3">
+                  {topic === "Conversation Sets" ? "Conversation" : "Passage"}
+                </p>
+                <h2 className="mt-1 font-serif text-[26px] leading-tight text-ink text-balance">
                   {question.passageTitle}
                 </h2>
-              </div>
-              <div className="flex-1 overflow-y-auto scroll-smooth px-6 py-4 text-white/80">
-                <span
+              </header>
+              <div className="min-h-0 flex-1 overflow-y-auto px-8 py-6">
+                <div
+                  className="prose-passage rich max-w-[68ch]"
                   dangerouslySetInnerHTML={{
-                    __html: (question.passage.includes('<p>') || question.passage.includes('<br') || question.passage.includes('<div>'))
+                    __html: question.passage.includes("<p>") || question.passage.includes("<div>")
                       ? question.passage
                       : question.passage
-                          .split(/\n{2,}/)
-                          .map(para => `<p>${para.replace(/\n/g, '<br>')}</p>`)
-                          .join('')
+                          .split(/(?:\s*<br\s*\/?>\s*)+|\n{2,}/)
+                          .map((para) => para.trim())
+                          .filter(Boolean)
+                          .map((para) => `<p>${para.replace(/\n/g, " ")}</p>`)
+                          .join(""),
                   }}
                 />
               </div>
-            </Card>
-            <Card className="flex h-full flex-col overflow-hidden">
-              <div className="sticky top-0 z-10 border-b border-white/10 bg-black/80 px-6 py-4">
-                <h3 className="text-lg font-semibold text-white">Questions</h3>
-              </div>
-              <div className="flex-1 space-y-6 overflow-y-auto scroll-smooth px-6 py-6">
+            </article>
+
+            <section className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-raised shadow-card">
+              <header className="flex items-center justify-between border-b border-line px-6 py-5">
+                <h2 className="text-[15px] font-medium text-ink">Questions</h2>
+                <span className="font-mono text-[11px] text-ink-3 tnum">
+                  {rcAnswers.filter((a) => a >= 0).length}/{question.questions.length} answered
+                </span>
+              </header>
+              <div className="min-h-0 flex-1 space-y-8 overflow-y-auto px-6 py-6">
                 {question.questions.map((q, index) => (
                   <div key={q.text} className="space-y-3">
-                    <p className="text-white" dangerouslySetInnerHTML={{ __html: `${index + 1}. ${q.text}` }} />
-                    <div className="grid gap-2">
+                    <p className="flex gap-3 text-[15px] leading-relaxed text-ink">
+                      <span className="pt-px font-mono text-[12px] text-ink-3 tnum">{String(index + 1).padStart(2, "0")}</span>
+                      <span className="rich" dangerouslySetInnerHTML={{ __html: q.text }} />
+                    </p>
+                    <div className="grid gap-0.5 pl-6">
                       {q.options.map((opt, optIndex) => (
-                        <button
-                          key={opt + '-' + optIndex}
-                          className={`rounded-2xl border px-4 py-3 text-left text-sm transition ${
-                            submitted
-                              ? submitted.correctIndices[index] === optIndex
-                                ? "border-emerald-500 bg-emerald-500/15 text-emerald-200"
-                                : rcAnswers[index] === optIndex
-                                  ? "border-rose-500 bg-rose-500/15 text-rose-200"
-                                  : "border-white/10 text-white/40"
-                              : rcAnswers[index] === optIndex
-                                ? "border-white bg-white/10"
-                                : "border-white/10 hover:border-white/30"
-                          }`}
+                        <OptionRow
+                          key={opt + "-" + optIndex}
+                          index={optIndex}
+                          html={opt}
+                          state={optionState(
+                            Boolean(submitted),
+                            submitted?.correctIndices[index],
+                            rcAnswers[index] >= 0 ? rcAnswers[index] : null,
+                            optIndex
+                          )}
                           onClick={() => {
                             const next = [...rcAnswers];
                             next[index] = optIndex;
                             setRcAnswers(next);
                           }}
                           disabled={Boolean(submitted)}
-                        >
-                          <span dangerouslySetInnerHTML={{ __html: opt }} />
-                        </button>
+                        />
                       ))}
                     </div>
                     {submitted ? (
-                      <p className="text-xs text-white/50" dangerouslySetInnerHTML={{ __html: q.explanation }} />
+                      <div className="pl-6">
+                        <Explanation html={q.explanation} />
+                      </div>
                     ) : null}
                   </div>
                 ))}
-                {/* Submit/Skip buttons for RC/Conversation Sets */}
-                {!submitted ? (
-                  <div className="flex items-center justify-end gap-3 mt-6">
-                    <Button variant="secondary" onClick={handleSkip}>
-                      Skip
-                    </Button>
-                    <Button onClick={handleSubmit}>
-                      Submit
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-end gap-3 mt-6">
-                    <div className="flex items-center gap-2">
-                      <button
-                        aria-label="Dislike question"
-                        className={`rounded-full p-2 transition border border-white/10 hover:bg-rose-600/20 ${disliked ? 'text-rose-400 scale-125 animate-likepop' : 'text-white/40'}`}
-                        disabled={dislikeLoading || (!disliked && dislikeLoading)}
-                        onClick={async () => {
-                          if (!question || dislikeLoading) return;
-                          setDislikeLoading(true);
-                          if (!disliked) {
-                            const res = await fetch(`/api/question/${question.id}/dislike`, { method: 'POST' });
-                            if (res.ok) {
-                              setDisliked(true);
-                              setLiked(false);
-                              const data = await res.json();
-                              if (typeof data.netLikes === 'number') setNetLikes(data.netLikes);
-                              else if (typeof data.delta === 'number') setNetLikes((prev) => prev + data.delta);
-                              else setNetLikes((prev) => prev - 1);
-                            } else {
-                              setDisliked(true);
-                              setLiked(false);
-                              setNetLikes((prev) => prev - 1);
-                            }
-                          } else if (disliked) {
-                            const res = await fetch(`/api/question/${question.id}/dislike`, { method: 'DELETE' });
-                            if (res.ok) {
-                              setDisliked(false);
-                              const data = await res.json();
-                              if (typeof data.netLikes === 'number') setNetLikes(data.netLikes);
-                              else setNetLikes((prev) => prev + 1);
-                            } else {
-                              setDisliked(false);
-                              setNetLikes((prev) => prev + 1);
-                            }
-                          }
-                          setDislikeLoading(false);
-                        }}
-                      >
-                        <span role="img" aria-label="thumbs down">👎</span>
-                      </button>
-                      <span className="mx-2 text-xs text-white/60 select-none min-w-[2ch] text-center">{netLikes}</span>
-                      <button
-                        aria-label="Like question"
-                        className={`rounded-full p-2 transition border border-white/10 hover:bg-emerald-600/20 ${liked ? 'text-emerald-400 scale-125 animate-likepop' : 'text-white/40'}`}
-                        disabled={likeLoading || (!liked && likeLoading)}
-                        onClick={async () => {
-                          if (!question || likeLoading) return;
-                          setLikeLoading(true);
-                          if (!liked) {
-                            const res = await fetch(`/api/question/${question.id}/like`, { method: 'POST' });
-                            if (res.ok) {
-                              setLiked(true);
-                              setDisliked(false);
-                              const data = await res.json();
-                              if (typeof data.netLikes === 'number') setNetLikes(data.netLikes);
-                              else setNetLikes((prev) => prev + 1);
-                            }
-                          } else if (liked) {
-                            const res = await fetch(`/api/question/${question.id}/like`, { method: 'DELETE' });
-                            if (res.ok) {
-                              setLiked(false);
-                              const data = await res.json();
-                              if (typeof data.netLikes === 'number') setNetLikes(data.netLikes);
-                              else setNetLikes((prev) => prev - 1);
-                            }
-                          }
-                          setLikeLoading(false);
-                        }}
-                      >
-                        <span role="img" aria-label="thumbs up">👍</span>
-                      </button>
-                    </div>
-                    <Button onClick={loadQuestion}>
-                      Next →
-                    </Button>
-                  </div>
-                )}
               </div>
-            </Card>
+              <footer className="border-t border-line px-6 py-4">{actions}</footer>
+            </section>
           </div>
         ) : isPJ(question) ? (
-          <Card className="space-y-6 p-8">
-            <div className="flex items-center justify-between">
-              <Badge>Parajumbles</Badge>
-              <Badge>Difficulty {question.difficulty}</Badge>
-            </div>
-            <p className="text-sm font-medium text-white/50">{TOPIC_HINTS["Parajumbles"]}</p>
-            <div className="space-y-3 text-white/80">
+          <div className="mx-auto max-w-[760px] rounded-2xl border border-line bg-raised p-8 shadow-card">
+            <p className="text-[13px] text-ink-3">{TOPIC_HINTS["Parajumbles"]}</p>
+            <ol className="mt-6 space-y-4">
               {question.pjSentences.map((sentence, index) => (
-                <p key={sentence}>
-                  <span className="font-bold">{String.fromCharCode(65 + index)}.</span> <span dangerouslySetInnerHTML={{ __html: sentence }} />
+                <li key={sentence} className="grid grid-cols-[28px_1fr] gap-3">
+                  <span className="grid h-6 w-6 place-items-center rounded-full border border-line-strong font-mono text-[11px] text-ink-2">
+                    {LETTERS[index]}
+                  </span>
+                  <span className="rich font-serif text-[18px] leading-relaxed text-ink" dangerouslySetInnerHTML={{ __html: sentence }} />
+                </li>
+              ))}
+            </ol>
+            <div className="mt-8">
+              <label htmlFor="pj-order" className="text-[13px] font-medium text-ink-2">
+                Your order
+              </label>
+              <Input
+                id="pj-order"
+                placeholder="B D A C"
+                value={pjInput}
+                onChange={(event) => setPjInput(event.target.value)}
+                disabled={Boolean(submitted)}
+                className={cn(
+                  "mt-2 h-12 font-mono text-lg tracking-[0.3em] uppercase",
+                  submitted && (submitted.correct ? "border-good text-good" : "border-bad/60 text-ink-3 line-through")
+                )}
+              />
+            </div>
+            {submitted && submitted.pjCorrectOrder ? (
+              <div className="rise mt-6 rounded-lg bg-sunken/70 px-4 py-4">
+                <p className="text-[12px] font-medium text-ink-3">Correct order</p>
+                <p className="relative mt-1 inline-block font-mono text-xl tracking-[0.3em] text-ink">
+                  {submitted.pjCorrectOrder.split("").join(" ")}
+                  <PenMark kind="underline" className="absolute -bottom-2 left-0 h-2 w-full" />
                 </p>
+                {submitted.pjExplanation ? (
+                  <p className="mt-4 text-[14px] leading-relaxed text-ink-2">{submitted.pjExplanation}</p>
+                ) : null}
+              </div>
+            ) : null}
+            <div className="mt-8 border-t border-line pt-6">{actions}</div>
+          </div>
+        ) : (
+          <div className="mx-auto max-w-[760px] rounded-2xl border border-line bg-raised p-8 shadow-card">
+            {TOPIC_HINTS[topic] ? <p className="text-[13px] text-ink-3">{TOPIC_HINTS[topic]}</p> : null}
+            <p
+              className="rich mt-3 font-serif text-[21px] leading-[1.5] text-ink text-pretty"
+              dangerouslySetInnerHTML={{ __html: question.question }}
+            />
+            <div className="mt-6 grid gap-0.5">
+              {question.options.map((option, index) => (
+                <OptionRow
+                  key={option + "-" + index}
+                  index={index}
+                  html={option}
+                  state={optionState(Boolean(submitted), submitted?.correctIndex, selected, index)}
+                  onClick={() => setSelected(index)}
+                  disabled={Boolean(submitted)}
+                />
               ))}
             </div>
-            <Input
-              placeholder="Example: B D A C"
-              value={pjInput}
-              onChange={(event) => setPjInput(event.target.value)}
-              disabled={Boolean(submitted)}
-              className={
-                submitted
-                  ? submitted.correct
-                    ? "border-emerald-500 text-emerald-300"
-                    : "border-rose-500 text-rose-300"
-                  : ""
-              }
-            />
-            {submitted && submitted.pjCorrectOrder && (
-              <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-4">
-                <p className="text-sm font-semibold text-white/70">
-                  Correct order:{" "}
-                  <span className="text-emerald-400">
-                    {submitted.pjCorrectOrder.split("").join(" ")}
-                  </span>
-                </p>
-                {submitted.pjExplanation && (
-                  <p className="text-sm text-white/60">{submitted.pjExplanation}</p>
-                )}
-              </div>
-            )}
-            <div className="flex items-center justify-end gap-3">
-              {!submitted ? (
-                <>
-                  <Button variant="secondary" onClick={handleSkip}>
-                    Skip
-                  </Button>
-                  <Button onClick={handleSubmit} disabled={Boolean(submitted)}>
-                    Submit
-                  </Button>
-                </>
-              ) : null}
-            </div>
-          </Card>
-        ) : (
-          <Card className="space-y-6 p-8">
-            <div className="flex items-center justify-between">
-              <Badge>Difficulty {question.difficulty}</Badge>
-              <Progress value={question.difficulty} className="max-w-45" />
-            </div>
-            {TOPIC_HINTS[topic] ? (
-              <p className="text-sm font-medium text-white/50">{TOPIC_HINTS[topic]}</p>
-            ) : null}
-            <div className="space-y-4">
-              <p className="text-lg text-white" dangerouslySetInnerHTML={{ __html: question.question }} />
-              <div className="grid gap-3">
-                {question.options.map((option, index) => (
-                  <button
-                    key={option + '-' + index}
-                    className={`rounded-2xl border px-4 py-3 text-left text-sm transition ${
-                      submitted
-                        ? submitted.correctIndex === index
-                          ? "border-emerald-500 bg-emerald-500/15 text-emerald-200"
-                          : selected === index
-                            ? "border-rose-500 bg-rose-500/15 text-rose-200"
-                            : "border-white/10 text-white/40"
-                        : selected === index
-                          ? "border-white bg-white/10"
-                          : "border-white/10 hover:border-white/30"
-                    }`}
-                    onClick={() => setSelected(index)}
-                    disabled={Boolean(submitted)}
-                  >
-                    <span dangerouslySetInnerHTML={{ __html: option }} />
-                  </button>
-                ))}
-              </div>
-            </div>
-            {submitted ? (
-              <>
-                <p className="text-sm text-white/60" dangerouslySetInnerHTML={{ __html: explanations[0] }} />
-              </>
-            ) : null}
-                  {/* Centralized feedback button group for all question types */}
-                  {submitted && question ? (
-                    <div className="flex items-center justify-end gap-3 mt-4">
-                      <div className="flex items-center gap-2">
-                        <button
-                          aria-label="Dislike question"
-                          className={`rounded-full p-2 transition border border-white/10 hover:bg-rose-600/20 ${disliked ? 'text-rose-400 scale-125 animate-likepop' : 'text-white/40'}`}
-                          disabled={dislikeLoading || (!disliked && dislikeLoading)}
-                          onClick={async () => {
-                            if (!question || dislikeLoading) return;
-                            setDislikeLoading(true);
-                            if (!disliked) {
-                              const res = await fetch(`/api/question/${question.id}/dislike`, { method: 'POST' });
-                              if (res.ok) {
-                                setDisliked(true);
-                                setLiked(false);
-                                // Update netLikes using delta if present
-                                const data = await res.json();
-                                if (typeof data.netLikes === 'number') setNetLikes(data.netLikes);
-                                else if (typeof data.delta === 'number') setNetLikes((prev) => prev + data.delta);
-                                else setNetLikes((prev) => prev - 1);
-                              } else {
-                                setDisliked(true);
-                                setLiked(false);
-                                setNetLikes((prev) => prev - 1);
-                              }
-                            } else if (disliked) {
-                              const res = await fetch(`/api/question/${question.id}/dislike`, { method: 'DELETE' });
-                              if (res.ok) {
-                                setDisliked(false);
-                                const data = await res.json();
-                                if (typeof data.netLikes === 'number') setNetLikes(data.netLikes);
-                                else setNetLikes((prev) => prev + 1);
-                              } else {
-                                setDisliked(false);
-                                setNetLikes((prev) => prev + 1);
-                              }
-                            }
-                            setDislikeLoading(false);
-                          }}
-                        >
-                          <span role="img" aria-label="thumbs down">👎</span>
-                        </button>
-                        <span className="mx-2 text-xs text-white/60 select-none min-w-[2ch] text-center">{netLikes}</span>
-                        <button
-                          aria-label="Like question"
-                          className={`rounded-full p-2 transition border border-white/10 hover:bg-emerald-600/20 ${liked ? 'text-emerald-400 scale-125 animate-likepop' : 'text-white/40'}`}
-                          disabled={likeLoading || (!liked && likeLoading)}
-                          onClick={async () => {
-                            if (!question || likeLoading) return;
-                            setLikeLoading(true);
-                            if (!liked) {
-                              const res = await fetch(`/api/question/${question.id}/like`, { method: 'POST' });
-                              if (res.ok) {
-                                setLiked(true);
-                                setDisliked(false);
-                                const data = await res.json();
-                                if (typeof data.netLikes === 'number') setNetLikes(data.netLikes);
-                                else setNetLikes((prev) => prev + 1);
-                              }
-                            } else if (liked) {
-                              const res = await fetch(`/api/question/${question.id}/like`, { method: 'DELETE' });
-                              if (res.ok) {
-                                setLiked(false);
-                                const data = await res.json();
-                                if (typeof data.netLikes === 'number') setNetLikes(data.netLikes);
-                                else setNetLikes((prev) => prev - 1);
-                              }
-                            }
-                            setLikeLoading(false);
-                          }}
-                        >
-                          <span role="img" aria-label="thumbs up">👍</span>
-                        </button>
-                      </div>
-                      <Button onClick={loadQuestion}>
-                        Next →
-                      </Button>
-                    </div>
-                  ) : null}
-            <div className="flex items-center justify-end gap-3">
-              {!submitted ? (
-                <>
-                  <Button variant="secondary" onClick={handleSkip}>
-                    Skip
-                  </Button>
-                  <Button onClick={handleSubmit}>
-                    Submit
-                  </Button>
-                </>
-              ) : null}
-            </div>
-          </Card>
+            {submitted ? <Explanation html={explanations[0]} /> : null}
+            <div className="mt-8 border-t border-line pt-6">{actions}</div>
+          </div>
         )}
 
         {submitted ? (
-          <Card className="flex flex-wrap items-center justify-between gap-4 p-6">
+          <div
+            className={cn(
+              "rise mt-6 grid grid-cols-2 gap-6 rounded-2xl border border-line px-6 py-5 sm:grid-cols-3",
+              !isRC(question as Question) && "mx-auto max-w-[760px]"
+            )}
+          >
             <div>
-              <p className="text-sm text-white/60">Question Difficulty</p>
-              <p className="text-2xl font-semibold text-white">
-                {question?.difficulty.toFixed(1)}
-              </p>
+              <p className="text-[13px] text-ink-3">Question difficulty</p>
+              <p className="mt-1 font-mono text-[22px] text-ink tnum">{question?.difficulty.toFixed(1)}</p>
             </div>
             {submitted.calibrating ? (
               <div>
-                <p className="text-sm text-amber-300/80">Calibrating…</p>
-                <p className="text-lg font-semibold text-amber-200">
+                <p className="text-[13px] text-ink-3">Calibration</p>
+                <p className="mt-1 font-mono text-[22px] text-warn tnum">
                   {submitted.calibrationStep}/{submitted.calibrationTotal}
-                </p>
-              </div>
-            ) : submitted.calibrationComplete ? (
-              <div>
-                <p className="text-sm text-emerald-300/80">Calibration Complete!</p>
-                <p className="text-2xl font-semibold text-emerald-200">
-                  VerScore {submitted.newVerScore.toFixed(1)}
                 </p>
               </div>
             ) : (
               <div>
-                <p className="text-sm text-white/60">Your VerScore</p>
-                <p className="text-2xl font-semibold text-white">
+                <p className="text-[13px] text-ink-3">
+                  {submitted.calibrationComplete ? "Calibration complete, your VerScore" : "Your VerScore"}
+                </p>
+                <p className="relative mt-1 inline-block font-mono text-[22px] text-ink tnum">
                   {submitted.newVerScore.toFixed(1)}
+                  {submitted.calibrationComplete || submitted.correct ? (
+                    <PenMark kind="underline" className="absolute -bottom-1.5 left-0 h-2 w-full" delay={200} />
+                  ) : null}
                 </p>
               </div>
             )}
-          </Card>
+            {!submitted.calibrating ? (
+              <div>
+                <p className="text-[13px] text-ink-3">Percentile</p>
+                <p className="mt-1 font-mono text-[22px] text-ink tnum">{submitted.percentile.toFixed(1)}</p>
+              </div>
+            ) : null}
+          </div>
         ) : null}
 
         {reportFeedback ? (
-          <Card className={reportValid ? "border-emerald-500/30 bg-emerald-500/5 p-6" : "border-rose-500/30 bg-rose-500/5 p-6"}>
-            <p className={`text-xs uppercase tracking-widest ${reportValid ? "text-emerald-400" : "text-rose-400"}`}>
-              {reportValid ? "Question Validated" : "Bad Question Report"}
+          <div
+            className={cn(
+              "rise mt-6 rounded-2xl border p-6",
+              reportValid ? "border-line" : "border-bad/30",
+              !(question && isRC(question)) && "mx-auto max-w-[760px]"
+            )}
+          >
+            <p className="inline-flex items-center gap-2 text-[13px] font-medium text-ink">
+              <span className={cn("h-1.5 w-1.5 rounded-full", reportValid ? "bg-good" : "bg-bad")} />
+              {reportValid ? "Question checked and kept" : "Report accepted"}
             </p>
-            <p className="mt-2 text-sm text-white/70">{reportFeedback}</p>
-            <p className="mt-1 text-xs text-white/40">
+            <p className="mt-3 text-[14px] leading-relaxed text-ink-2">{reportFeedback}</p>
+            <p className="mt-2 text-[13px] text-ink-3">
               {reportValid
-                ? "Our AI reviewed this question and found it to be correct. No action was taken."
-                : "This feedback has been saved — future questions will avoid this mistake."}
+                ? "A second model reviewed this question and found it correct, so it stays in the bank"
+                : "The question is removed and future questions will avoid this mistake"}
             </p>
             <div className="mt-4 flex justify-end">
               <Button size="sm" onClick={loadQuestion}>
-                Next →
+                Next question
+                <ArrowRight size={14} strokeWidth={1.5} />
               </Button>
             </div>
-          </Card>
+          </div>
         ) : null}
-      </div>
+      </main>
 
-      {/* Report modal */}
-      {showReportModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <Card className="mx-4 w-full max-w-md border-white/10 bg-zinc-900 p-6">
-            <h3 className="text-lg font-semibold text-white">What&apos;s wrong?</h3>
-            <textarea
-              className="mt-3 w-full rounded-md border border-white/10 bg-white/5 p-3 text-sm text-white placeholder-white/30 outline-none focus:border-white/30"
-              rows={3}
-              placeholder={question && (isRC(question) || topic === "Conversation Sets") ? "[Question Number] Eg repeated qs, no correct option, multiple correct option..." : "Eg repeated qs, no correct option, multiple correct option..."}
-              value={reportReason}
-              onChange={(e) => setReportReason(e.target.value)}
-              autoFocus
-            />
-            <div className="mt-4 flex justify-end gap-3">
-              <button
-                className="rounded-md px-4 py-2 text-sm text-white/50 transition hover:text-white/80"
-                onClick={() => setShowReportModal(false)}
-              >
-                Cancel
-              </button>
-              <button
-                className="rounded-md bg-rose-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-rose-500 disabled:opacity-40"
-                disabled={!reportReason.trim()}
-                onClick={() => removeBadQuestion(reportReason.trim())}
-              >
-                Submit Report
-              </button>
-            </div>
-          </Card>
+      <Modal open={showReportModal} onClose={() => setShowReportModal(false)} label="Report question">
+        <h3 className="font-serif text-2xl text-ink">What is wrong with it?</h3>
+        <p className="mt-2 text-[13px] text-ink-3">
+          A second model reviews every report. Valid ones remove the question
+        </p>
+        <textarea
+          className="mt-4 w-full resize-none rounded-lg border border-line-strong bg-canvas p-3 text-sm text-ink placeholder:text-ink-3 transition-colors focus-visible:border-ink focus-visible:outline-none"
+          rows={4}
+          placeholder={
+            question && (isRC(question) || topic === "Conversation Sets")
+              ? "Q3: two options are both correct"
+              : "No option is correct, the question repeats…"
+          }
+          value={reportReason}
+          onChange={(e) => setReportReason(e.target.value)}
+          autoFocus
+        />
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setShowReportModal(false)}>
+            Cancel
+          </Button>
+          <Button disabled={!reportReason.trim()} onClick={() => removeBadQuestion(reportReason.trim())}>
+            Send report
+          </Button>
         </div>
-      )}
+      </Modal>
 
-      {/* Subscription paywall modal */}
-      {showPaywall && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <Card className="mx-4 w-full max-w-md border-white/10 bg-zinc-900 p-8 text-center space-y-4">
-            <p className="text-xs uppercase tracking-[0.3em] text-white/40">Verbit Pro</p>
-            <h3 className="text-xl font-semibold text-white">Pro Topic</h3>
-            <p className="text-sm text-white/60">
-              <strong className="text-white">{topic}</strong> is included in Verbit Pro.
-              Subscribe from ₹249/month to unlock Parajumbles, Reading Comprehension Sets, and Conversation Sets.
-            </p>
-            <div className="flex flex-col gap-3 pt-2">
-              <Link href="/subscribe">
-                <Button className="w-full">Subscribe from ₹249/month</Button>
-              </Link>
-              <Link href="/dashboard">
-                <Button variant="secondary" className="w-full">Back to Dashboard</Button>
-              </Link>
-            </div>
-          </Card>
+      <Modal open={showPaywall} label="Pro topic">
+        <p className="font-mono text-[12px] text-ink-3">Verbit Pro</p>
+        <h3 className="mt-2 font-serif text-2xl text-ink">{topic} is a Pro topic</h3>
+        <p className="mt-3 text-[14px] leading-relaxed text-ink-2">
+          Pro unlocks Parajumbles, Reading Comprehension Sets and Conversation Sets, from ₹249 a month.
+        </p>
+        <div className="mt-6 grid gap-2">
+          <Button asChild className="w-full">
+            <Link href="/subscribe">See plans</Link>
+          </Button>
+          <Button asChild variant="ghost" className="w-full">
+            <Link href="/dashboard">Back to dashboard</Link>
+          </Button>
         </div>
-      )}
+      </Modal>
 
-      {/* Daily limit exhausted modal */}
-      {showLimitModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <Card className="mx-4 w-full max-w-md border-white/10 bg-zinc-900 p-6 text-center">
-            <h3 className="text-lg font-semibold text-white">Daily Limit Reached</h3>
-            <p className="mt-3 text-sm text-white/60">
-              You have exhausted your daily limit of <strong className="text-white">{dailyLimit}</strong> {topic === "Parajumbles" ? "Parajumbles" : `${topic} sets`}.
-              Wait for <strong className="text-white">12:00 AM IST</strong> to attempt more.
-            </p>
-            <div className="mt-5">
-              <Link href="/dashboard">
-                <Button size="sm">Back to Dashboard</Button>
-              </Link>
-            </div>
-          </Card>
+      <Modal open={showLimitModal} label="Daily limit reached">
+        <h3 className="font-serif text-2xl text-ink">That is today’s limit</h3>
+        <p className="mt-3 text-[14px] leading-relaxed text-ink-2">
+          You have used all <span className="font-mono text-ink tnum">{dailyLimit}</span>{" "}
+          {topic === "Parajumbles" ? "Parajumbles" : `${topic}`} for today. The count resets at{" "}
+          <span className="text-ink">12:00 AM IST</span>.
+        </p>
+        <div className="mt-6 flex justify-end">
+          <Button asChild variant="secondary">
+            <Link href="/dashboard">Back to dashboard</Link>
+          </Button>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }

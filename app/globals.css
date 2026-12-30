@@ -1,68 +1,228 @@
 @import "tailwindcss";
 
-:root {
-  --background: #050505;
-  --foreground: #f8fafc;
-  --accent: #22d3ee;
-  --accent-2: #34d399;
+/* ─────────────────────────────────────────────────────────────
+   Verbit tokens
+   World: the exam hall and the editorial page — newsprint,
+   ink, and an examiner's red pen. Two themes, one set of names.
+   ───────────────────────────────────────────────────────────── */
+
+@custom-variant night (&:where([data-theme="night"], [data-theme="night"] *));
+
+:root,
+[data-theme="paper"] {
+  color-scheme: light;
+  --canvas: #f3f0e8;      /* newsprint */
+  --raised: #fbf9f4;      /* a fresh sheet on the desk */
+  --sunken: #e9e5da;      /* inset, code, formula boxes */
+  --ink: #1c1b18;         /* primary text */
+  --ink-2: #55524a;       /* secondary text */
+  --ink-3: #6f6a61;       /* muted text, meta (4.5:1 on canvas) */
+  --line: rgb(28 27 24 / 0.1);
+  --line-strong: rgb(28 27 24 / 0.18);
+  --pen: #c1351d;         /* examiner's red pen */
+  --pen-ink: #a82d18;     /* pen used as text on paper */
+  --on-pen: #ffffff;
+  --good: #2e6a3e;
+  --bad: #a3321f;
+  --warn: #8a5a12;
+  --overlay: rgb(28 27 24 / 0.32);
+  --shadow-card: 0 1px 0 rgb(28 27 24 / 0.04), 0 1px 2px rgb(28 27 24 / 0.05);
+  --shadow-float: 0 1px 2px rgb(28 27 24 / 0.06), 0 12px 32px -8px rgb(28 27 24 / 0.16);
+}
+
+[data-theme="night"] {
+  color-scheme: dark;
+  --canvas: #121211;
+  --raised: #1a1a18;
+  --sunken: #0d0d0c;
+  --ink: #ecebe6;
+  --ink-2: #aeaba2;
+  --ink-3: #85827a;
+  --line: rgb(236 235 230 / 0.08);
+  --line-strong: rgb(236 235 230 / 0.16);
+  --pen: #e2583f;
+  --pen-ink: #ee7a63;
+  --on-pen: #1a0905;
+  --good: #86b593;
+  --bad: #e0806e;
+  --warn: #d6aa5c;
+  --overlay: rgb(0 0 0 / 0.56);
+  --shadow-card: none;
+  --shadow-float: 0 16px 40px -12px rgb(0 0 0 / 0.6);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-space-grotesk);
-  --font-mono: var(--font-plex-mono);
+  --color-canvas: var(--canvas);
+  --color-raised: var(--raised);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-pen: var(--pen);
+  --color-pen-ink: var(--pen-ink);
+  --color-on-pen: var(--on-pen);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-warn: var(--warn);
+  --color-overlay: var(--overlay);
+
+  /* legacy aliases so old utility names keep working */
+  --color-background: var(--canvas);
+  --color-foreground: var(--ink);
+
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --shadow-card: var(--shadow-card);
+  --shadow-float: var(--shadow-float);
+
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 html,
 body {
-  height: 100%;
+  min-height: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-space-grotesk), sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "ss01" on;
+  transition: background-color 240ms var(--ease-out-quart, ease), color 240ms ease;
 }
 
+::selection {
+  background: color-mix(in srgb, var(--pen) 22%, transparent);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* old class name, now just the page canvas */
 .bg-grid {
-  background-color: #050505;
-  background-image:
-    radial-gradient(circle at 20% 20%, rgba(34, 211, 238, 0.12), transparent 40%),
-    radial-gradient(circle at 80% 10%, rgba(52, 211, 153, 0.12), transparent 45%),
-    radial-gradient(circle at 50% 80%, rgba(59, 130, 246, 0.08), transparent 40%),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 56px 56px, 56px 56px;
-  background-position: center;
+  background-color: var(--canvas);
 }
 
-.topic-card {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  transition: transform 200ms ease, box-shadow 200ms ease;
+.tnum {
+  font-variant-numeric: tabular-nums;
 }
 
-.topic-card:hover {
-  transform: translateY(-5px) scale(1.008);
-  box-shadow:
-    0 22px 52px rgba(0, 0, 0, 0.5),
-    0 0 30px rgba(56, 189, 248, 0.24);
+/* ── Passage typesetting: the printed page ─────────────────── */
+.prose-passage {
+  font-family: var(--font-newsreader), ui-serif, Georgia, serif;
+  font-size: 1.0625rem;
+  line-height: 1.72;
+  color: var(--ink);
+  font-optical-sizing: auto;
+  hanging-punctuation: first;
+  text-wrap: pretty;
+}
+.prose-passage p + p {
+  margin-top: 1em;
 }
 
-
-.animate-in {
-  animation: fadeUp 0.7s ease-out both;
+/* Rich text that arrives from the generator as HTML */
+.rich b,
+.rich strong {
+  font-weight: 600;
+}
+.rich i,
+.rich em {
+  font-style: normal;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+.rich u {
+  text-decoration-color: var(--pen);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
 }
 
-@keyframes fadeUp {
+/* ── The examiner's pen ─────────────────────────────────────── */
+.pen-stroke {
+  stroke: var(--pen);
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pen-draw {
+  stroke-dasharray: var(--pen-len, 400);
+  stroke-dashoffset: var(--pen-len, 400);
+  animation: pen-draw var(--pen-dur, 520ms) var(--pen-delay, 0ms) cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+@keyframes pen-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* One entrance, used once per screen */
+.rise {
+  animation: rise 520ms cubic-bezier(0.25, 1, 0.5, 1) both;
+  animation-delay: var(--rise-delay, 0ms);
+}
+@keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
+}
+
+/* Loading — a slow fade, not a pulse */
+.ink-wait {
+  animation: ink-wait 1.6s ease-in-out infinite alternate;
+}
+@keyframes ink-wait {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pen-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .rise,
+  .ink-wait {
+    animation: none;
+  }
+  body {
+    transition: none;
+  }
+}
+
+/* quiet scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* native date & select inputs follow the theme */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
+  cursor: pointer;
+}
+[data-theme="night"] input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+select option {
+  background: var(--raised);
+  color: var(--ink);
 }

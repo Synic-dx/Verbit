@@ -18,6 +18,11 @@ export async function getMongoClient() {
   if (!cached.promise) {
     cached.promise = new MongoClient(MONGODB_URI).connect();
   }
-  cached.client = await cached.promise;
+  try {
+    cached.client = await cached.promise;
+  } catch (err) {
+    cached.promise = null; // let the next request retry instead of reusing a failed connect
+    throw err;
+  }
   return cached.client;
 }

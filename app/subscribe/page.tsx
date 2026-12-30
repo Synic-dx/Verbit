@@ -4,8 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
-import { Card } from "@/components/ui/card";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AppHeader } from "@/components/app-header";
+import { PenMark } from "@/components/pen-mark";
+import { cn } from "@/lib/utils";
 
 declare global {
   interface Window { Razorpay: any; }
@@ -49,7 +52,7 @@ const PLANS = [
       { label: "Free topics", detail: "Unlimited" },
       { label: "Full analytics history", detail: "All-time performance charts" },
       { label: "Mock test mode", detail: "Timed 40-min VA section" },
-      { label: "Weak-topic drill recommendations", detail: "AI-powered study plan" },
+      { label: "Weak-topic drill recommendations", detail: "A study plan built from your lowest VerScores" },
     ],
   },
 ];
@@ -67,7 +70,7 @@ export default function SubscribePage() {
     try {
       const loaded = await loadRazorpayScript();
       if (!loaded) {
-        setError("Failed to load payment gateway. Please check your connection.");
+        setError("The payment window did not load. Check your connection and try again");
         setLoading(null);
         return;
       }
@@ -95,7 +98,7 @@ export default function SubscribePage() {
           name: session?.user?.name ?? "",
           email: session?.user?.email ?? "",
         },
-        theme: { color: "#ffffff" },
+        theme: { color: "#1c1b18" },
         handler: async (response: {
           razorpay_payment_id: string;
           razorpay_subscription_id: string;
@@ -110,7 +113,7 @@ export default function SubscribePage() {
           if (verifyRes.ok) {
             router.push("/dashboard?subscribed=1");
           } else {
-            setError("Payment verification failed. Contact support.");
+            setError("We could not verify the payment. Write to shinjan1280@gmail.com and it will be sorted");
             setLoading(null);
           }
         },
@@ -120,7 +123,7 @@ export default function SubscribePage() {
       const rzp = new window.Razorpay(options);
       rzp.open();
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError("Something went wrong, try again");
       setLoading(null);
     }
   };
@@ -131,82 +134,81 @@ export default function SubscribePage() {
   }
 
   return (
-    <div className="min-h-screen bg-grid flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-3xl space-y-8">
-        <div className="text-center">
-          <p className="text-xs uppercase tracking-[0.3em] text-white/40">Verbit</p>
-          <h1 className="mt-2 text-3xl font-semibold text-white">Choose your plan</h1>
-          <p className="mt-2 text-sm text-white/50">Cancel anytime. Auto-renews monthly.</p>
+    <div className="flex min-h-screen flex-col">
+      <AppHeader />
+      <main className="mx-auto w-full max-w-[960px] flex-1 px-6 py-16">
+        <div className="rise max-w-xl">
+          <h1 className="font-serif text-[44px] leading-[1.05] tracking-[-0.02em] text-ink">Choose a plan</h1>
+          <p className="mt-4 text-[17px] leading-relaxed text-ink-2">
+            Unlock the long-form topics and higher daily limits. Renews monthly, cancel any time.
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          {PLANS.map((plan) => (
-            <Card
-              key={plan.id}
-              className={`relative flex flex-col p-6 gap-5 overflow-hidden ${
-                plan.id === "cracker"
-                  ? "border-white/20 bg-white/5"
-                  : "border-white/10 bg-white/[0.03]"
-              }`}
-            >
-              {plan.badge && (
-                <span className="absolute top-4 right-4 text-[10px] uppercase tracking-widest text-emerald-400 border border-emerald-400/30 rounded-full px-2 py-0.5">
-                  {plan.badge}
-                </span>
-              )}
-
-              <div>
-                <p className="text-xs uppercase tracking-widest text-white/40">{plan.name}</p>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-3xl font-semibold text-white">₹{plan.price}</span>
-                  <span className="text-sm text-white/30">/month</span>
-                </div>
-                <p className="mt-0.5 text-xs text-white/30 line-through">₹{plan.original}/month</p>
-                <p className="text-xs text-emerald-400 mt-0.5">
-                  Save ₹{plan.original - plan.price} ({Math.round((1 - plan.price / plan.original) * 100)}% off)
-                </p>
-              </div>
-
-              <div className="flex-1 divide-y divide-white/10">
-                {plan.features.map(({ label, detail }) => (
-                  <div key={label} className="flex items-start gap-3 py-3">
-                    <span className="mt-0.5 text-emerald-400 text-sm">✓</span>
-                    <div>
-                      <p className="text-sm font-medium text-white">{label}</p>
-                      <p className="text-xs text-white/40">{detail}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <Button
-                className="w-full"
-                variant={plan.id === "cracker" ? "default" : "outline"}
-                onClick={() => handleSubscribe(plan.id)}
-                disabled={loading !== null || status === "loading"}
+        <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
+          {PLANS.map((plan, i) => {
+            const featured = plan.id === "cracker";
+            return (
+              <section
+                key={plan.id}
+                className={cn(
+                  "rise flex flex-col rounded-2xl border bg-raised p-8",
+                  featured ? "border-ink/40 shadow-float" : "border-line shadow-card"
+                )}
+                style={{ ["--rise-delay" as string]: `${80 + i * 60}ms` }}
               >
-                {loading === plan.id
-                  ? "Opening payment…"
-                  : `Subscribe — ₹${plan.price}/mo`}
-              </Button>
-            </Card>
-          ))}
+                <div className="flex items-baseline justify-between gap-4">
+                  <h2 className="font-serif text-[26px] text-ink">{plan.name}</h2>
+                  {plan.badge ? <span className="text-[13px] text-ink-3">{plan.badge}</span> : null}
+                </div>
+                <div className="mt-6 flex items-baseline gap-2">
+                  <span className="relative font-mono text-[40px] leading-none text-ink tnum">
+                    ₹{plan.price}
+                    {featured ? (
+                      <PenMark kind="underline" className="absolute -bottom-2 left-0 h-2.5 w-full" delay={500} />
+                    ) : null}
+                  </span>
+                  <span className="text-[14px] text-ink-3">a month</span>
+                </div>
+                <p className="mt-3 font-mono text-[12px] text-ink-3 tnum">
+                  <span className="line-through">₹{plan.original}</span>{" "}
+                  · saves ₹{plan.original - plan.price} a month
+                </p>
+
+                <ul className="mt-8 flex-1 divide-y divide-line border-y border-line">
+                  {plan.features.map(({ label, detail }) => (
+                    <li key={label} className="grid grid-cols-[16px_1fr] gap-3 py-3">
+                      <Check size={16} strokeWidth={1.5} className="mt-0.5 text-ink-3" />
+                      <div>
+                        <p className="text-[14px] text-ink">{label}</p>
+                        <p className="mt-0.5 font-mono text-[12px] text-ink-3">{detail}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+
+                <Button
+                  className="mt-8 w-full"
+                  size="lg"
+                  variant={featured ? "default" : "secondary"}
+                  onClick={() => handleSubscribe(plan.id)}
+                  disabled={loading !== null || status === "loading"}
+                >
+                  {loading === plan.id ? "Opening payment…" : `Subscribe to ${plan.name}`}
+                </Button>
+              </section>
+            );
+          })}
         </div>
 
-        {error && (
-          <p className="text-center text-sm text-rose-400">{error}</p>
-        )}
+        {error ? <p className="mt-6 text-center text-sm text-bad">{error}</p> : null}
 
-        <p className="text-center text-xs text-white/30">
-          Secure payment via Razorpay.
-        </p>
-
-        <div className="text-center">
-          <Link href="/dashboard" className="text-xs text-white/30 hover:text-white/60 transition">
-            Back to Dashboard
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-[13px] text-ink-3">
+          <span>Payments are handled by Razorpay</span>
+          <Link href="/dashboard" className="transition-colors hover:text-ink">
+            Back to dashboard
           </Link>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

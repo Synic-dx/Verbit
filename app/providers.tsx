@@ -5,6 +5,7 @@ import type { Session } from "next-auth";
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Toaster } from "sonner";
+import { useTheme } from "@/lib/use-theme";
 
 function AuthRedirect() {
   const { status } = useSession();
@@ -33,6 +34,26 @@ function AuthRedirect() {
   return null;
 }
 
+function ThemedToaster() {
+  const { theme } = useTheme();
+  return (
+    <Toaster
+      theme={theme === "night" ? "dark" : "light"}
+      position="top-center"
+      closeButton
+      toastOptions={{
+        style: {
+          background: "var(--raised)",
+          color: "var(--ink)",
+          border: "1px solid var(--line-strong)",
+          borderRadius: 12,
+          fontFamily: "var(--font-plex-sans)",
+        },
+      }}
+    />
+  );
+}
+
 export default function Providers({
   children,
   session,
@@ -42,7 +63,7 @@ export default function Providers({
 }) {
   return (
     <SessionProvider session={session}>
-      <Toaster theme="dark" position="top-center" richColors closeButton />
+      <ThemedToaster />
       <AuthRedirect />
       {children}
     </SessionProvider>

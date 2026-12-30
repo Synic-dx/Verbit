@@ -4,20 +4,23 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-full text-sm font-semibold transition-transform duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:pointer-events-none disabled:opacity-50 hover:scale-[1.04] active:scale-[0.98]",
+  "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45",
   {
     variants: {
       variant: {
-        default:
-          "bg-white text-black hover:bg-white/90 dark:bg-white dark:text-black",
+        // ink on paper, paper on night
+        default: "bg-ink text-canvas hover:bg-ink/85",
         secondary:
-          "bg-white/10 text-white hover:bg-white/20 border border-white/10",
-        ghost: "text-white hover:bg-white/10",
+          "border border-line-strong bg-raised text-ink hover:border-ink/30 hover:bg-sunken/60",
+        outline: "border border-line-strong text-ink hover:border-ink/35 hover:bg-ink/[0.03]",
+        ghost: "text-ink-2 hover:bg-ink/5 hover:text-ink",
+        danger: "border border-bad/35 text-bad hover:border-bad/60 hover:bg-bad/[0.06]",
       },
       size: {
-        default: "h-11 px-6",
-        sm: "h-9 px-4",
-        lg: "h-12 px-8",
+        default: "h-10 px-4",
+        sm: "h-8 px-3 text-[13px]",
+        lg: "h-12 px-6 text-[15px]",
+        icon: "h-9 w-9",
       },
     },
     defaultVariants: {

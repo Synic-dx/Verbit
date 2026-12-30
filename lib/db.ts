@@ -20,6 +20,11 @@ export async function connectDb() {
       bufferCommands: false,
     });
   }
-  cached.conn = await cached.promise;
+  try {
+    cached.conn = await cached.promise;
+  } catch (err) {
+    cached.promise = null; // let the next request retry instead of reusing a failed connect
+    throw err;
+  }
   return cached.conn;
 }

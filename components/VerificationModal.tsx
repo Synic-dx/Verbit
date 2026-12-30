@@ -1,4 +1,7 @@
-import { X } from "lucide-react";
+"use client";
+
+import { Modal } from "@/components/ui/modal";
+import { Button } from "@/components/ui/button";
 
 interface VerificationModalProps {
   open: boolean;
@@ -13,49 +16,62 @@ interface VerificationModalProps {
   resendTimer?: number;
 }
 
-export function VerificationModal({ open, onVerify, onResend, onClose, loading, otp, setOtp, error, resendDisabled, resendTimer }: VerificationModalProps) {
-  if (!open) return null;
+export function VerificationModal({
+  open,
+  onVerify,
+  onResend,
+  onClose,
+  loading,
+  otp,
+  setOtp,
+  error,
+  resendDisabled,
+  resendTimer,
+}: VerificationModalProps) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm">
-      <div className="relative rounded-2xl bg-[#0a0a0a] shadow-2xl p-8 min-w-[340px] max-w-[90vw] border border-cyan-500/20">
-        {onClose && (
-          <button 
-            onClick={onClose}
-            className="absolute top-4 right-4 text-white/40 hover:text-cyan-400 transition"
-          >
-            <X size={20} />
-          </button>
-        )}
-        <h2 className="text-2xl font-semibold text-white mb-4">Verification</h2>
-        <p className="text-white/60 text-sm mb-6 leading-relaxed">
-          We’ve sent a code to your email. Please enter it below to verify your account and continue.
-        </p>
+    <Modal open={open} onClose={onClose} label="Verify your email" className="max-w-sm">
+      <h2 className="font-serif text-2xl text-ink">Check your email</h2>
+      <p className="mt-2 text-sm leading-relaxed text-ink-2">
+        We sent a 6-digit code to your inbox. Enter it to verify your account.
+      </p>
+      <form
+        className="mt-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (otp) onVerify();
+        }}
+      >
         <input
-          className="w-full mb-4 px-4 py-3 rounded-lg border border-cyan-500/30 bg-black text-white text-xl tracking-[0.5em] text-center outline-none focus:border-cyan-400 focus:bg-[#111] transition-all"
-          placeholder="------"
+          className="h-14 w-full rounded-lg border border-line-strong bg-canvas text-center font-mono text-2xl tracking-[0.5em] text-ink tnum placeholder:text-ink-3/50 transition-colors focus-visible:border-ink focus-visible:outline-none"
+          placeholder="······"
+          inputMode="numeric"
+          autoComplete="one-time-code"
           value={otp}
-          onChange={e => setOtp(e.target.value)}
+          onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
           maxLength={6}
           disabled={loading}
+          autoFocus
+          aria-label="Verification code"
         />
-        {error && <div className="text-rose-400 mb-4 text-sm font-medium text-center bg-rose-500/10 py-2 rounded">{error}</div>}
-        <div className="flex gap-3 justify-end mt-6">
+        {error ? <p className="mt-3 text-sm text-bad">{error}</p> : null}
+        <div className="mt-6 flex items-center justify-between gap-3">
           <button
-            className="rounded-lg px-5 py-2.5 bg-white/5 text-cyan-400 text-sm font-semibold hover:bg-cyan-900/20 transition disabled:opacity-50 disabled:cursor-not-allowed"
+            type="button"
+            className="text-sm text-ink-2 underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink disabled:no-underline disabled:opacity-50"
             onClick={onResend}
             disabled={loading || resendDisabled}
           >
-            {resendDisabled && resendTimer && resendTimer > 0 ? `Resend in ${resendTimer}s` : "Resend OTP"}
+            {resendDisabled && resendTimer && resendTimer > 0 ? (
+              <span className="tnum">Resend in {resendTimer}s</span>
+            ) : (
+              "Resend code"
+            )}
           </button>
-          <button
-            className="rounded-lg px-6 py-2.5 bg-cyan-600/90 text-white text-sm font-semibold hover:bg-cyan-500 transition shadow-[0_0_15px_rgba(8,145,178,0.3)] hover:shadow-[0_0_20px_rgba(8,145,178,0.5)] disabled:opacity-50 disabled:cursor-not-allowed"
-            onClick={onVerify}
-            disabled={loading || !otp}
-          >
-            {loading ? "Verifying..." : "Verify"}
-          </button>
+          <Button type="submit" disabled={loading || !otp}>
+            {loading ? "Verifying…" : "Verify"}
+          </Button>
         </div>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 }

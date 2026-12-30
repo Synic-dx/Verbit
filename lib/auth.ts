@@ -10,6 +10,12 @@ import { connectDb } from "@/lib/db";
 import { UserModel } from "@/models/User";
 
 export const authOptions: NextAuthOptions = {
+  // @next-auth/mongodb-adapter 1.1.3 was written for mongodb v4/5. package.json
+  // overrides it onto mongodb v7 (the v5 driver has a critical SRV advisory).
+  // On v7, updateUser, unlinkAccount, updateSession, deleteSession and
+  // useVerificationToken would break (they read `.value` from findOneAnd*).
+  // None of them run with JWT sessions + Google/credentials. If you add the
+  // Email provider or database sessions, replace this adapter first.
   adapter: MongoDBAdapter(getMongoClient()),
   session: { strategy: "jwt" },
   secret: process.env.NEXTAUTH_SECRET,

@@ -9,11 +9,7 @@ type SignOutButtonProps = {
 
 export default function SignOutButton({ label = "Sign out" }: SignOutButtonProps) {
   return (
-    <Button
-      size="sm"
-      variant="secondary"
-      onClick={() => signOut({ callbackUrl: "/" })}
-    >
+    <Button size="sm" variant="ghost" onClick={() => signOut({ callbackUrl: "/" })}>
       {label}
     </Button>
   );

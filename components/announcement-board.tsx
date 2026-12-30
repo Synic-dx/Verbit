@@ -25,26 +25,26 @@ export default function AnnouncementBoard() {
 
   return (
     <section className="w-full mb-8">
-      <div className="rounded-3xl border border-white/10 bg-white/5 p-6 shadow-sm backdrop-blur flex flex-col gap-4 w-full">
-        <h2 className="text-lg font-semibold text-white mb-2">Updates</h2>
-        <div className="max-h-40 overflow-y-auto flex flex-col gap-3 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
+      <div className="rounded-2xl border border-line bg-raised p-6 shadow-card flex flex-col gap-4 w-full">
+        <h2 className="text-[15px] font-medium text-ink">Updates</h2>
+        <div className="max-h-40 overflow-y-auto flex flex-col gap-3">
           {loading ? (
             // Skeleton loader: 3 fake update cards
             Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="p-3 rounded-xl bg-white/10 flex flex-col gap-1 animate-pulse">
-                <span className="h-4 w-3/4 bg-white/20 rounded mb-1" />
-                <span className="h-3 w-1/3 bg-white/10 rounded" />
+              <div key={i} className="p-3 rounded-lg bg-ink/[0.04] flex flex-col gap-1 ink-wait">
+                <span className="h-4 w-3/4 bg-ink/10 rounded mb-1" />
+                <span className="h-3 w-1/3 bg-ink/[0.07] rounded" />
               </div>
             ))
           ) : announcements.length > 0 ? (
             announcements.map((a, i) => (
-              <div key={i} className="p-3 rounded-xl bg-white/5 text-white/90 flex flex-col gap-1">
+              <div key={i} className="p-3 rounded-lg bg-ink/[0.03] text-ink flex flex-col gap-1">
                 <span className="text-sm">{a.message}</span>
-                <span className="text-xs text-white/40">{new Date(a.time).toLocaleString()}</span>
+                <span className="font-mono text-[11px] text-ink-3">{new Date(a.time).toLocaleString()}</span>
               </div>
             ))
           ) : (
-            <div className="text-white/50 text-sm">No updates yet.</div>
+            <div className="text-ink-3 text-sm">No updates yet</div>
           )}
         </div>
       </div>

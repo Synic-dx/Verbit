@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import Link from "next/link";
+import { ChevronDown, X } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TOPICS } from "@/lib/topics";
-import SignOutButton from "@/components/sign-out-button";
+import { AppHeader } from "@/components/app-header";
 import UserAccordion, { SortOption } from "./UserAccordion";
 
 type UserScore = { topic: string; verScore: number; calibrated: boolean };
@@ -128,10 +128,10 @@ export default function AdminPage() {
 
   // Error tracking banner
   const errorBanner = error ? (
-    <Card className="border-rose-500/30 bg-rose-500/5 p-4 mb-4">
+    <Card className="border-bad/30 bg-bad/5 p-4 mb-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-rose-200 whitespace-pre-line">{error}</p>
-        <button className="text-xs text-rose-300/50 hover:text-rose-300" onClick={() => setError(null)}>×</button>
+        <p className="text-sm text-bad whitespace-pre-line">{error}</p>
+        <button className="text-xs text-bad/50 hover:text-bad" onClick={() => setError(null)}><X size={14} strokeWidth={1.5} /></button>
       </div>
     </Card>
   ) : null;
@@ -176,16 +176,16 @@ export default function AdminPage() {
 
   if (status === "loading" || loading) {
     return (
-      <div className="min-h-screen bg-grid px-6 py-12">
-        <Card className="mx-auto max-w-lg p-8 text-white/70">Loading admin dashboard…</Card>
+      <div className="min-h-screen px-6 py-12">
+        <Card className="mx-auto max-w-lg p-8 text-ink-2">Loading admin dashboard…</Card>
       </div>
     );
   }
 
   if (!session?.user?.isAdmin) {
     return (
-      <div className="min-h-screen bg-grid px-6 py-12">
-        <Card className="mx-auto max-w-lg p-8 text-white/70">
+      <div className="min-h-screen px-6 py-12">
+        <Card className="mx-auto max-w-lg p-8 text-ink-2">
           Access denied. You must be an admin.
         </Card>
       </div>
@@ -194,50 +194,19 @@ export default function AdminPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-grid px-6 py-12">
-        <Card className="mx-auto max-w-lg p-8 text-rose-300">{error}</Card>
+      <div className="min-h-screen px-6 py-12">
+        <Card className="mx-auto max-w-lg p-8 text-bad">{error}</Card>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-grid px-6 py-10">
-      <div className="mx-auto flex max-w-7xl flex-col gap-8">
-        {/* Header */}
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-white/40">Admin</p>
-            <h1 className="text-2xl font-semibold text-white">Platform Dashboard</h1>
-          </div>
-          <div className="flex items-center gap-3">
-            <nav className="flex items-center gap-2 rounded-full border border-white/10 bg-black/30 p-1">
-              <Link
-                href="/dashboard"
-                className="rounded-full px-4 py-2 text-xs font-medium text-white/60 transition hover:bg-white/10 hover:text-white"
-              >
-                Dashboard
-              </Link>
-              <Link
-                href="/analytics"
-                className="rounded-full px-4 py-2 text-xs font-medium text-white/60 transition hover:bg-white/10 hover:text-white"
-              >
-                Analytics
-              </Link>
-              <Link
-                href="/about"
-                className="rounded-full px-4 py-2 text-xs font-medium text-white/60 transition hover:bg-white/10 hover:text-white"
-              >
-                About
-              </Link>
-              <Link
-                href="/admin"
-                className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-amber-200 shadow-sm transition hover:-translate-y-0.5"
-              >
-                Admin
-              </Link>
-            </nav>
-            <SignOutButton />
-          </div>
+    <div className="flex min-h-screen flex-col">
+      <AppHeader isAdmin />
+      <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-8 px-6 pb-16 pt-10">
+        <header>
+          <p className="font-mono text-[12px] text-ink-3">Admin</p>
+          <h1 className="mt-2 font-serif text-[40px] leading-[1.05] tracking-[-0.015em] text-ink">Platform</h1>
         </header>
 
         {/* Tabs */}
@@ -276,10 +245,10 @@ export default function AdminPage() {
         {errorBanner}
         {/* Action result banner */}
         {actionResult ? (
-          <Card className="border-amber-500/30 bg-amber-500/5 p-4">
+          <Card className="border-warn/30 bg-warn/5 p-4">
             <div className="flex items-center justify-between">
-              <p className="text-sm text-amber-200">{actionResult}</p>
-              <button className="text-xs text-amber-300/50 hover:text-amber-300" onClick={() => setActionResult(null)}>×</button>
+              <p className="text-sm text-warn">{actionResult}</p>
+              <button className="text-xs text-warn/50 hover:text-warn" onClick={() => setActionResult(null)}><X size={14} strokeWidth={1.5} /></button>
             </div>
           </Card>
         ) : null}
@@ -299,7 +268,7 @@ export default function AdminPage() {
                   />
                 ))
               ) : (
-                <Card className="p-5 text-white/30 mt-4">No bad reports found.</Card>
+                <Card className="p-5 text-ink-3 mt-4">No bad reports found.</Card>
               )}
             </div>
           </>
@@ -312,15 +281,15 @@ export default function AdminPage() {
                 suggestions.map((s) => (
                   <Card key={s.id} className="p-5">
                     <div className="flex items-center gap-2 mb-2">
-                      <Badge className="bg-cyan-500/20 text-cyan-300 text-[10px]">Suggestion</Badge>
-                      <span className="text-xs text-white/30">{new Date(s.createdAt).toLocaleDateString()}</span>
+                      <Badge className="bg-ink/20 text-ink-2 text-[10px]">Suggestion</Badge>
+                      <span className="text-xs text-ink-3">{new Date(s.createdAt).toLocaleDateString()}</span>
                     </div>
-                    <p className="text-sm text-white/80 mb-1">{s.message}</p>
-                    <p className="text-xs text-white/40">By {s.userName} ({s.userEmail})</p>
+                    <p className="text-sm text-ink mb-1">{s.message}</p>
+                    <p className="text-xs text-ink-3">By {s.userName} ({s.userEmail})</p>
                   </Card>
                 ))
               ) : (
-                <Card className="p-5 text-white/30 mt-4">No suggestions found.</Card>
+                <Card className="p-5 text-ink-3 mt-4">No suggestions found.</Card>
               )}
             </div>
           </>
@@ -341,14 +310,14 @@ export default function AdminPage() {
             {/* Timeframe and sort picker */}
             <div className="flex flex-wrap items-center gap-4 mt-2">
               <div className="flex items-center gap-2">
-                <span className="text-xs uppercase tracking-widest text-white/40">Timeframe:</span>
+                <span className="text-xs text-ink-3">Timeframe:</span>
                 {(["1d", "7d", "30d", "all"] as const).map((tf) => (
                   <button
                     key={tf}
-                    className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                       timeframe === tf
-                        ? "bg-white/15 text-white"
-                        : "text-white/40 hover:text-white/70"
+                        ? "bg-ink/15 text-ink"
+                        : "text-ink-3 hover:text-ink-2"
                     }`}
                     onClick={() => setTimeframe(tf)}
                   >
@@ -357,17 +326,17 @@ export default function AdminPage() {
                 ))}
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs uppercase tracking-widest text-white/40">Sort by:</span>
+                <span className="text-xs text-ink-3">Sort by:</span>
                 <button
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${sortOption === "mostSolved" ? "bg-white/15 text-white" : "text-white/40 hover:text-white/70"}`}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${sortOption === "mostSolved" ? "bg-ink/15 text-ink" : "text-ink-3 hover:text-ink-2"}`}
                   onClick={() => setSortOption("mostSolved")}
                 >Most Solved</button>
                 <button
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${sortOption === "lastLogin" ? "bg-white/15 text-white" : "text-white/40 hover:text-white/70"}`}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${sortOption === "lastLogin" ? "bg-ink/15 text-ink" : "text-ink-3 hover:text-ink-2"}`}
                   onClick={() => setSortOption("lastLogin")}
                 >Last Login</button>
                 <button
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${sortOption === "newest" ? "bg-white/15 text-white" : "text-white/40 hover:text-white/70"}`}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${sortOption === "newest" ? "bg-ink/15 text-ink" : "text-ink-3 hover:text-ink-2"}`}
                   onClick={() => setSortOption("newest")}
                 >Newest</button>
               </div>
@@ -378,7 +347,7 @@ export default function AdminPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b border-white/10 text-xs uppercase tracking-wider text-white/40">
+                    <tr className="border-b border-ink/10 text-xs text-ink-3">
                       <th className="px-4 py-3">User</th>
                       <th className="px-4 py-3">Email</th>
                       <th className="px-4 py-3 text-right">Problems ({timeframe === "all" ? "all" : timeframe})</th>
@@ -403,21 +372,21 @@ export default function AdminPage() {
                       .map((u) => [
                         <tr
                           key={u.id}
-                          className="cursor-pointer border-b border-white/5 transition hover:bg-white/5"
+                          className="cursor-pointer border-b border-ink/5 transition-colors hover:bg-ink/5"
                           onClick={() => setExpandedUser(expandedUser === u.id ? null : u.id)}
                         >
-                          <td className="px-4 py-3 font-medium text-white">
+                          <td className="px-4 py-3 font-medium text-ink">
                             {u.name}
                             {u.isAdmin ? (
-                              <Badge className="ml-2 bg-amber-500/20 text-amber-300 text-[10px]">Admin</Badge>
+                              <Badge className="ml-2 bg-warn/20 text-warn text-[10px]">Admin</Badge>
                             ) : null}
                             {u.active ? (
-                              <Badge className="ml-2 bg-emerald-500/20 text-emerald-300 text-[10px]">Active</Badge>
+                              <Badge className="ml-2 bg-good/20 text-good text-[10px]">Active</Badge>
                             ) : null}
                           </td>
-                          <td className="px-4 py-3 text-white/60">{u.email}</td>
-                          <td className="px-4 py-3 text-right text-white/80">{u.attempts[timeframe]}</td>
-                          <td className="px-4 py-3 text-right text-white/40">{expandedUser === u.id ? "▲" : "▼"}</td>
+                          <td className="px-4 py-3 text-ink-2">{u.email}</td>
+                          <td className="px-4 py-3 text-right text-ink">{u.attempts[timeframe]}</td>
+                          <td className="px-4 py-3 text-right text-ink-3"><ChevronDown size={16} strokeWidth={1.5} className={"ml-auto transition-transform " + ((expandedUser === u.id) ? "rotate-180" : "")} /></td>
                         </tr>,
                         expandedUser === u.id ? (
                           <UserAccordion key={u.id + "-accordion"} userId={u.id} onClose={() => setExpandedUser(null)} />
@@ -437,8 +406,8 @@ export default function AdminPage() {
           <div className="space-y-6">
             {/* Post Announcement */}
             <Card className="p-6">
-              <h3 className="text-lg font-semibold text-white mb-2">Post Update</h3>
-              <p className="text-xs text-white/50 mb-2">Type your update and submit. The current date and time will be attached automatically.</p>
+              <h3 className="text-lg font-semibold text-ink mb-2">Post Update</h3>
+              <p className="text-xs text-ink-3 mb-2">Type your update and submit. The current date and time will be attached automatically.</p>
               <form
                 className="flex flex-col gap-3"
                 onSubmit={async (e) => {
@@ -471,7 +440,7 @@ export default function AdminPage() {
               >
                 <textarea
                   name="announcement"
-                  className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white placeholder:text-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+                  className="rounded-lg border border-ink/10 bg-ink/5 px-4 py-2 text-sm text-ink placeholder:text-ink-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
                   placeholder="Enter update message..."
                   rows={2}
                   maxLength={500}
@@ -492,8 +461,8 @@ export default function AdminPage() {
             </Card>
             {/* Question Bank Reset */}
             <Card className="p-6">
-              <h3 className="text-lg font-semibold text-white">Reset Question Bank</h3>
-              <p className="mt-1 text-sm text-white/50">
+              <h3 className="text-lg font-semibold text-ink">Reset Question Bank</h3>
+              <p className="mt-1 text-sm text-ink-3">
                 Delete all generated questions (and served-question records) for a specific topic or the entire bank.
                 This forces fresh generation for all users.
               </p>
@@ -501,7 +470,7 @@ export default function AdminPage() {
                 <Button
                   size="sm"
                   variant="secondary"
-                  className="border-rose-500/30 text-rose-300 hover:bg-rose-500/10"
+                  className="border-bad/30 text-bad hover:bg-bad/10"
                   disabled={actionLoading}
                   onClick={() => runAction({ action: "resetQuestions", topic: "all" }, "Delete ALL questions across every topic? This cannot be undone.")}
                 >
@@ -523,15 +492,15 @@ export default function AdminPage() {
 
             {/* Clear Bad Reports */}
             <Card className="p-6">
-              <h3 className="text-lg font-semibold text-white">Clear Bad Reports</h3>
-              <p className="mt-1 text-sm text-white/50">
+              <h3 className="text-lg font-semibold text-ink">Clear Bad Reports</h3>
+              <p className="mt-1 text-sm text-ink-3">
                 Remove all bad-question reports &amp; their avoidance rules. Per-topic or all at once.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button
                   size="sm"
                   variant="secondary"
-                  className="border-rose-500/30 text-rose-300 hover:bg-rose-500/10"
+                  className="border-bad/30 text-bad hover:bg-bad/10"
                   disabled={actionLoading}
                   onClick={() => runAction({ action: "clearReports", topic: "all" }, "Clear ALL bad-question reports?")}
                 >
@@ -552,18 +521,18 @@ export default function AdminPage() {
             </Card>
 
             {/* Danger Zone */}
-            <Card className="border-rose-500/20 p-6">
-              <h3 className="text-lg font-semibold text-rose-300">Danger Zone</h3>
-              <p className="mt-1 text-sm text-white/50">
+            <Card className="border-bad/20 p-6">
+              <h3 className="text-lg font-semibold text-bad">Danger Zone</h3>
+              <p className="mt-1 text-sm text-ink-3">
                 These actions are destructive and cannot be undone.
               </p>
               <div className="mt-4 space-y-3">
                 <div>
-                  <p className="text-sm text-white/70">Nuclear reset — wipe ALL questions, reports, attempts, scores, served records, and non-admin users. Your admin account is preserved.</p>
+                  <p className="text-sm text-ink-2">Nuclear reset — wipe ALL questions, reports, attempts, scores, served records, and non-admin users. Your admin account is preserved.</p>
                   <Button
                     size="sm"
                     variant="secondary"
-                    className="mt-2 border-rose-500/50 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
+                    className="mt-2 border-bad/50 bg-bad/10 text-bad hover:bg-bad/20"
                     disabled={actionLoading}
                     onClick={() => runAction({ action: "nuclearReset" }, "NUCLEAR RESET: This will delete ALL questions, reports, attempts, scores, and non-admin users. Only admin accounts survive. This CANNOT be undone. Proceed?")}
                   >
@@ -584,8 +553,8 @@ export default function AdminPage() {
 function StatCard({ label, value }: { label: string; value: number }) {
   return (
     <Card className="p-5">
-      <p className="text-xs uppercase tracking-widest text-white/40">{label}</p>
-      <p className="mt-1 text-3xl font-bold text-white">{value.toLocaleString()}</p>
+      <p className="text-xs text-ink-3">{label}</p>
+      <p className="mt-1 text-3xl font-semibold text-ink">{value.toLocaleString()}</p>
     </Card>
   );
 }
@@ -608,45 +577,45 @@ function UserRow({
   return (
     <>
       <tr
-        className="cursor-pointer border-b border-white/5 transition hover:bg-white/5"
+        className="cursor-pointer border-b border-ink/5 transition-colors hover:bg-ink/5"
         onClick={onToggle}
       >
-        <td className="px-4 py-3 font-medium text-white">
+        <td className="px-4 py-3 font-medium text-ink">
           {user.name}
           {user.isAdmin ? (
-            <Badge className="ml-2 bg-amber-500/20 text-amber-300 text-[10px]">Admin</Badge>
+            <Badge className="ml-2 bg-warn/20 text-warn text-[10px]">Admin</Badge>
           ) : null}
         </td>
-        <td className="px-4 py-3 text-white/60">{user.email}</td>
-        <td className="px-4 py-3 text-right text-white/80">{user.attempts[timeframe]}</td>
-        <td className="px-4 py-3 text-right text-white/40">{expanded ? "▲" : "▼"}</td>
+        <td className="px-4 py-3 text-ink-2">{user.email}</td>
+        <td className="px-4 py-3 text-right text-ink">{user.attempts[timeframe]}</td>
+        <td className="px-4 py-3 text-right text-ink-3"><ChevronDown size={16} strokeWidth={1.5} className={"ml-auto transition-transform " + ((expanded) ? "rotate-180" : "")} /></td>
       </tr>
       {expanded ? (
         <tr>
-          <td colSpan={4} className="bg-white/2 px-4 py-4">
+          <td colSpan={4} className="bg-ink/2 px-4 py-4">
             <div className="space-y-3">
-              <p className="text-xs uppercase tracking-widest text-white/40">VerScores by Topic</p>
+              <p className="text-xs text-ink-3">VerScores by Topic</p>
               {user.scores.length === 0 ? (
-                <p className="text-sm text-white/30">No scores yet</p>
+                <p className="text-sm text-ink-3">No scores yet</p>
               ) : (
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                   {user.scores.map((s) => (
                     <div
                       key={s.topic}
-                      className="rounded-xl border border-white/10 px-3 py-2"
+                      className="rounded-lg border border-ink/10 px-3 py-2"
                     >
-                      <p className="text-xs text-white/50">{s.topic}</p>
-                      <p className="text-lg font-semibold text-white">
+                      <p className="text-xs text-ink-3">{s.topic}</p>
+                      <p className="text-lg font-semibold text-ink">
                         {s.verScore.toFixed(1)}
                         {!s.calibrated ? (
-                          <span className="ml-1 text-xs font-normal text-amber-300/70">cal</span>
+                          <span className="ml-1 text-xs font-normal text-warn/70">cal</span>
                         ) : null}
                       </p>
                     </div>
                   ))}
                 </div>
               )}
-              <div className="flex gap-4 text-xs text-white/40">
+              <div className="flex gap-4 text-xs text-ink-3">
                 <div>
                   <span>24h: {user.attempts["1d"]}</span>
                   <span>7d: {user.attempts["7d"]}</span>
@@ -655,7 +624,7 @@ function UserRow({
                 </div>
               </div>
               {/* Admin actions for this user */}
-              <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
+              <div className="flex flex-wrap gap-2 border-t border-ink/10 pt-3">
                 <Button
                   size="sm"
                   variant="secondary"
@@ -674,7 +643,7 @@ function UserRow({
                   <Button
                     size="sm"
                     variant="secondary"
-                    className="border-rose-500/30 text-rose-300 hover:bg-rose-500/10"
+                    className="border-bad/30 text-bad hover:bg-bad/10"
                     disabled={busy}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -711,25 +680,25 @@ function ReportCard({
 }) {
   return (
     <Card
-      className="cursor-pointer border-rose-500/20 p-5 transition hover:border-rose-500/40"
+      className="cursor-pointer border-bad/20 p-5 transition-colors hover:border-bad/40"
       onClick={onToggle}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Badge className="bg-rose-500/20 text-rose-300">{report.topic}</Badge>
-            <span className="text-xs text-white/30">
+            <Badge className="bg-bad/20 text-bad">{report.topic}</Badge>
+            <span className="text-xs text-ink-3">
               {new Date(report.createdAt).toLocaleDateString()}
             </span>
           </div>
-          <p className="text-sm text-white/80">{report.question}</p>
-          <p className="text-xs text-white/40">
+          <p className="text-sm text-ink">{report.question}</p>
+          <p className="text-xs text-ink-3">
             Reported by {report.userName} ({report.userEmail})
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button
-            className="rounded-lg border border-rose-500/30 px-2 py-1 text-xs text-rose-300 transition hover:bg-rose-500/10"
+            className="rounded-lg border border-bad/30 px-2 py-1 text-xs text-bad transition-colors hover:bg-bad/10"
             disabled={busy}
             onClick={(e) => {
               e.stopPropagation();
@@ -741,24 +710,24 @@ function ReportCard({
           >
             Delete
           </button>
-          <span className="text-white/30">{expanded ? "▲" : "▼"}</span>
+          <span className="text-ink-3"><ChevronDown size={16} strokeWidth={1.5} className={"ml-auto transition-transform " + ((expanded) ? "rotate-180" : "")} /></span>
         </div>
       </div>
 
       {expanded ? (
-        <div className="mt-4 space-y-3 border-t border-white/10 pt-4">
+        <div className="mt-4 space-y-3 border-t border-ink/10 pt-4">
           <div>
-            <p className="text-xs uppercase tracking-widest text-rose-300/60">AI Analysis</p>
-            <p className="mt-1 text-sm text-white/70">{report.analysis}</p>
+            <p className="text-xs text-bad/60">AI Analysis</p>
+            <p className="mt-1 text-sm text-ink-2">{report.analysis}</p>
           </div>
           <div>
-            <p className="text-xs uppercase tracking-widest text-rose-300/60">Avoidance Rule</p>
-            <p className="mt-1 text-sm text-white/70">{report.rule}</p>
+            <p className="text-xs text-bad/60">Avoidance Rule</p>
+            <p className="mt-1 text-sm text-ink-2">{report.rule}</p>
           </div>
           {report.snapshot ? (
             <div>
-              <p className="text-xs uppercase tracking-widest text-rose-300/60">Question Snapshot</p>
-              <pre className="mt-1 max-h-60 overflow-auto rounded-lg bg-black/40 p-3 text-xs text-white/50">
+              <p className="text-xs text-bad/60">Question Snapshot</p>
+              <pre className="mt-1 max-h-60 overflow-auto rounded-lg bg-sunken p-3 text-xs text-ink-3">
                 {JSON.stringify(report.snapshot, null, 2)}
               </pre>
             </div>
