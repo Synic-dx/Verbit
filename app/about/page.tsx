@@ -5,7 +5,9 @@ import { PenMark } from "@/components/pen-mark";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "About | Verbit",
+  title: "How Verbit works: VerScore, adaptive difficulty and RAG | Verbit",
+  description:
+    "How Verbit writes IPMAT and CAT verbal questions: the RAG pipeline on 274 official PYQs, the VerScore scale, Elo-style adaptive difficulty and calibration.",
 };
 
 const SECTIONS = [
